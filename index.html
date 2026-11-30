@@ -308,12 +308,14 @@ var CATALOG = [
   { id:'navavi',       t:'Имам ан-Навави', v:'Али ат-Тантави', pr:500, k:['навави'] },
   { id:'umar',         t:'История жизни Умара', v:'Али ат-Тантави', pr:650, k:['умар'] },
   { id:'chto-znat',    t:'Что ты должен знать об Исламе', v:'Али ат-Тантави', pr:300, k:['должен','знать'] },
-  { id:'zapad',        t:'Исламский взгляд на западную цивилизацию', v:'Али ат-Тантави', pr:300, k:['запад'] }
+  { id:'zapad',        t:'Исламский взгляд на западную цивилизацию', v:'Али ат-Тантави', pr:300, k:['запад'] },
+  { id:'nahw-wadih',   t:'Ан-Нахв аль-вадых', v:'Али аль-Джарим, Мустафа Амин', pr:0, k:[], re:/вад[иы]й?х|ва?дых|wadih|الواضح/ },
+  { id:'mia-amil',     t:'Шарх миату амиль', v:'Мухаммад Акмаль Ата аль-Кадири', pr:0, k:[], re:/амил|amil|عامل/ }
 ];
 function catById(id){ for (var i=0;i<CATALOG.length;i++) if (CATALOG[i].id === id) return CATALOG[i]; return null; }
 function normT(t){ return String(t || '').toLowerCase().replace(/ё/g,'е'); }
 function autoImg(title){
-  var t = normT(title), hits = CATALOG.filter(function(c){ return c.k.every(function(k){ return t.indexOf(k) >= 0; }); });
+  var t = normT(title), hits = CATALOG.filter(function(c){ return c.re ? c.re.test(t) : c.k.every(function(k){ return t.indexOf(k) >= 0; }); });
   if (!hits.length) return null;
   for (var i=0;i<hits.length;i++) if (hits[i].col && hits[i].col.some(function(w){ return t.indexOf(w) >= 0; })) return hits[i].id;
   return hits[0].id;
@@ -752,7 +754,7 @@ function openCatalog(){
       var have = state.books.some(function(b){ return imgOf(b) === c.id; });
       return '<button class="cat-i" data-cat="' + c.id + '"><img src="' + imgSrc(c.id) + '" alt="" loading="lazy">' +
         '<span class="cat-t">' + esc(c.t) + '</span>' + (c.v ? '<span class="cat-v">' + esc(c.v) + '</span>' : '') +
-        '<span class="cat-p">' + money(c.pr) + (have ? ' <em>уже добавлена</em>' : '') + '</span></button>';
+        '<span class="cat-p">' + (c.pr ? money(c.pr) : '') + (have ? ' <em>уже добавлена</em>' : '') + '</span></button>';
     }).join('') + '</div>');
 }
 function openForm(id, catId){
@@ -770,7 +772,7 @@ function openForm(id, catId){
     '<button type="button" data-own="0" class="' + (own ? '' : 'on') + '">Другое</button></div>' +
     '<label class="fld" id="f-p-wrap" style="' + (own ? 'display:none' : '') + '">Название издательства<input id="f-p" list="f-pubs" value="' + esc(b ? b.p : '') + '" placeholder="Издательство"></label>' +
     '<datalist id="f-pubs">' + Object.keys(pubs).map(function(p){ return '<option value="' + esc(p) + '">'; }).join('') + '</datalist>' +
-    '<div class="two"><label class="fld">Цена, ₽<input id="f-pr" inputmode="decimal" value="' + (b ? b.pr : (cat ? cat.pr : '')) + '" placeholder="500"></label>' +
+    '<div class="two"><label class="fld">Цена, ₽<input id="f-pr" inputmode="decimal" value="' + (b ? b.pr : (cat && cat.pr ? cat.pr : '')) + '" placeholder="500"></label>' +
     '<label class="fld">Привезено, шт<input id="f-q" inputmode="numeric" value="' + (b ? b.q : '') + '" placeholder="20"></label></div>' +
     '<label class="fld">Закупочная цена, ₽ <span class="opt">(необязательно, видите только вы)</span><input id="f-c" inputmode="decimal" value="' + (b && b.c != null ? b.c : '') + '" placeholder="Почём взяли у оптовика"></label>' +
     (b ? '<div class="hint">Продано всего ' + sold + ', осталось ' + (b.q - sold) + '. Если довезли ещё, увеличьте «Привезено».</div>' : '') +
