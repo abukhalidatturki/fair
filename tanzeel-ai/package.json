@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Tanzeel AI — чтение и заучивание Корана с проверкой по голосу",
   "scripts": {
-    "data": "node scripts/build-data.mjs",
+    "data": "node scripts/build-data.mjs && node scripts/copy-runtime.mjs",
+    "model": "python3 tools/export_model.py public/models/whisper-base-ar-quran",
     "predev": "npm run data",
     "dev": "vite",
     "prebuild": "npm run data",
@@ -16,6 +17,7 @@
   },
   "dependencies": {
     "@fontsource/amiri-quran": "^5.3.0",
+    "@huggingface/transformers": "^3.7.6",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

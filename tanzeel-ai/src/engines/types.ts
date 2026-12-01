@@ -1,8 +1,7 @@
-// Общий интерфейс распознавания речи. Сейчас есть распознавание браузера
-// (Web Speech API) и ручной ввод для проверки. Следующий шаг — своя модель
-// для чтения Корана (whisper-base-ar-quran), работающая прямо на устройстве.
+// Общий интерфейс распознавания речи: модель для чтения Корана на устройстве,
+// распознавание браузера (Web Speech API) и ручной ввод для проверки.
 
-export type EngineState = "idle" | "listening" | "error";
+export type EngineState = "idle" | "loading" | "listening" | "error";
 
 export interface EngineHandlers {
   /** Кусок речи: id сегмента, варианты текста (лучший первым), окончательный ли он. */
@@ -18,4 +17,4 @@ export interface RecognitionEngine {
   stop(): void;
 }
 
-export type EngineId = "browser" | "typing";
+export type EngineId = "model" | "browser" | "typing";

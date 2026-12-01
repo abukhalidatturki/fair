@@ -2,3 +2,7 @@ node_modules
 dist
 # Генерируется из пакетов при сборке (npm run data)
 public/data
+public/ort
+# Модель (~80 МБ) собирается командой npm run model; на сайт выкладывается отдельно
+public/models
+*.tsbuildinfo

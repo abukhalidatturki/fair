@@ -872,6 +872,13 @@ h2 {
   color: var(--bad);
   font-size: 14px;
 }
+.toast.info {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.mic.loading {
+  opacity: 0.7;
+}
 .transcript {
   max-width: 760px;
   margin: 0 auto;

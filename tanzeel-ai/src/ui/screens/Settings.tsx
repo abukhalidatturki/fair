@@ -4,6 +4,11 @@ import { resetProgress, updateSettings, useData } from "../../store/store";
 
 const ENGINES: { id: EngineId; title: string; text: string }[] = [
   {
+    id: "model",
+    title: "Модель для чтения Корана",
+    text: "Открытая модель Tarteel (whisper-base-ar-quran), работает прямо на устройстве. Первый запуск скачивает ~80 МБ.",
+  },
+  {
     id: "browser",
     title: "Распознавание браузера",
     text: "Работает сразу в Chrome и Safari. Общая модель, не обученная на чтении Корана.",
@@ -73,14 +78,6 @@ export function Settings() {
             </div>
           </label>
         ))}
-        <div className="card option disabled">
-          <div>
-            <div className="option-title">Модель Tanzeel для чтения Корана</div>
-            <div className="muted small">
-              Следующий этап: модель, обученная на чтении Корана, работает прямо на телефоне, без интернета.
-            </div>
-          </div>
-        </div>
       </div>
 
       <h2 className="section">Текст</h2>
@@ -112,6 +109,8 @@ export function Settings() {
           Текст Корана (письмо Усмани, риваят Хафс от Асыма): «Энциклопедия Корана» quranenc.com через
           пакет quran-json (CC BY-SA 4.0). Текст сверен со второй независимой версией (tanzil.net).
           Страницы, джузы и хизбы мусхафа Мадина: quran-meta (MIT). Шрифт: Amiri Quran (SIL OFL 1.1).
+          Модель распознавания: tarteel-ai/whisper-base-ar-quran (Tarteel AI, Apache-2.0), сконвертирована
+          в ONNX и сжата; запускается через transformers.js.
         </p>
       </div>
 

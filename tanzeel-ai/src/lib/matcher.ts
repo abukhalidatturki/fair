@@ -62,7 +62,9 @@ export interface Update {
   moved: boolean;
 }
 
-const DEFAULTS: MatcherOptions = { strict: false, lookahead: 3, lookback: 10 };
+const DEFAULTS: MatcherOptions = { strict: false, lookahead: 3, lookback: 20 };
+/** Насколько далеко (в словах) искать место, куда перескочил чтец. */
+const LONG_JUMP = 80;
 
 const FORMULAS: string[][][] = [
   "اعوذ بالله من الشيطان الرجيم",
@@ -234,6 +236,26 @@ export class RecitationMatcher {
         }
       }
 
+      // Пропущен длинный кусок (например, целый аят): дальше по тексту совпадают 3 слова подряд.
+      // Если те же слова только что были прочитаны — это повтор, а не прыжок (рефрены).
+      const jump = this.longJump(s.cursor, tokens, i);
+      if (jump === "wait") {
+        if (!isFinal) break;
+      } else if (jump > 0 && !this.repeatsBehind(s.cursor, tokens, i)) {
+        s.flagged[s.cursor] = 1;
+        s.unmatched = 0;
+        if (strict) {
+          i++;
+          continue;
+        }
+        for (let j = 0; j < jump; j++) {
+          s.status[s.cursor + j] = Status.Missed;
+          s.flagged[s.cursor + j] = 1;
+        }
+        s.cursor += jump;
+        continue; // этот же токен теперь совпадёт с текущим словом
+      }
+
       if (this.isRepeat(s.cursor, tokens[i])) {
         i++;
         continue;
@@ -305,6 +327,45 @@ export class RecitationMatcher {
     const next = tokens[i + c.used];
     if (!next) return "wait";
     return compare(this.words[nextIdx].forms, next).ok;
+  }
+
+  /** На сколько слов вперёд перескочил чтец (0 — не найдено, "wait" — не хватает слов для проверки). */
+  private longJump(cursor: number, tokens: string[][], i: number): number | "wait" {
+    const NEED = 3;
+    const maxK = Math.min(LONG_JUMP, this.words.length - cursor - 1);
+    let wait = false;
+    for (let k = this.options.lookahead + 1; k <= maxK; k++) {
+      if (!compare(this.words[cursor + k].forms, tokens[i]).ok) continue;
+      let n = 1;
+      while (
+        n < NEED &&
+        cursor + k + n < this.words.length &&
+        tokens[i + n] &&
+        compare(this.words[cursor + k + n].forms, tokens[i + n]).ok
+      ) {
+        n++;
+      }
+      if (n >= NEED || (cursor + k + n >= this.words.length && n >= 2)) return k;
+      if (!tokens[i + n]) wait = true;
+    }
+    return wait ? "wait" : 0;
+  }
+
+  /** Слова tokens[i..] повторяют только что прочитанный кусок. */
+  private repeatsBehind(cursor: number, tokens: string[][], i: number): boolean {
+    for (let j = 1; j <= this.options.lookback && cursor - j >= 0; j++) {
+      let n = 0;
+      while (
+        n < 3 &&
+        cursor - j + n < cursor &&
+        tokens[i + n] &&
+        compare(this.words[cursor - j + n].forms, tokens[i + n]).ok
+      ) {
+        n++;
+      }
+      if (n >= Math.min(3, j)) return true;
+    }
+    return false;
   }
 
   private isRepeat(cursor: number, t: string[]): boolean {

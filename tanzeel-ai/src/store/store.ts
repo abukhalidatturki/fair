@@ -52,7 +52,7 @@ interface Data {
 const KEY = "tanzeel.v1";
 
 export const DEFAULT_SETTINGS: Settings = {
-  engine: "browser",
+  engine: "model",
   strict: false,
   hideWords: true,
   sound: true,

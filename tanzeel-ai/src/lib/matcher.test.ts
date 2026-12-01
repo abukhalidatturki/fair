@@ -129,6 +129,37 @@ describe("сверка: ошибки чтения", () => {
     expect(m.done).toBe(true);
   });
 
+  it("пропущен целый аят: аят отмечен, сверка продолжается со следующего", () => {
+    const words = buildWords(2, surah(2).slice(1, 4)); // 2:2, 2:3, 2:4
+    const p = plain(words);
+    const skipped = words.map((w, i) => [w, i] as const).filter(([w]) => w.ayah === 3).map(([, i]) => i);
+    const m = new RecitationMatcher(words);
+    read(m, p.filter((_, i) => !skipped.includes(i)));
+    expect(m.done).toBe(true);
+    expect(skipped.every((i) => m.state.status[i] === Status.Missed)).toBe(true);
+    expect(summarize(words, m.state).mistakes).toBe(skipped.length);
+  });
+
+  it("строгий режим: после пропущенного аята ждёт его чтения", () => {
+    const words = buildWords(2, surah(2).slice(1, 4));
+    const p = plain(words);
+    const first3 = words.findIndex((w) => w.ayah === 3);
+    const m = new RecitationMatcher(words, { strict: true });
+    read(m, p.filter((_, i) => words[i].ayah !== 3), "a");
+    expect(m.state.cursor).toBe(first3);
+    expect(m.state.flagged[first3]).toBe(1);
+  });
+
+  it("повтор рефрена (ар-Рахман) не считается прыжком вперёд", () => {
+    const words = buildWords(55, surah(55).slice(12, 16)); // 55:13–16
+    const p = plain(words);
+    const refrain = words.filter((w) => w.ayah === 13).length;
+    const m = new RecitationMatcher(words);
+    read(m, [...p.slice(0, refrain), ...p.slice(0, refrain), ...p.slice(refrain)]);
+    expect(m.done).toBe(true);
+    expect(summarize(words, m.state).mistakes).toBe(0);
+  });
+
   it("подсказка открывает слово и не считается ошибкой", () => {
     const words = buildWords(1, surah(1));
     const m = new RecitationMatcher(words);

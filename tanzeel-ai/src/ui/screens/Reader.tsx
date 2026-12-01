@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrowserSpeechEngine } from "../../engines/browserSpeech";
+import { QuranModelEngine } from "../../engines/quranModel";
 import { TypingEngine } from "../../engines/typing";
 import type { EngineState, RecognitionEngine } from "../../engines/types";
 import { arabicNumber, globalAyahId, loadSurah, loadSurahs, type AyahData, type SurahInfo } from "../../lib/data";
@@ -102,6 +103,7 @@ function ReaderBody({
   const engineRef = useRef<RecognitionEngine | null>(null);
   const sessionStart = useRef<number | null>(null);
   const listening = engineState === "listening";
+  const active = listening || engineState === "loading";
 
   const cursorWord: ExpectedWord | undefined = words[Math.min(matcher.state.cursor, words.length - 1)];
   const currentAyah = ayahs[(cursorWord?.ayah ?? startAyah) - 1];
@@ -167,19 +169,25 @@ function ReaderBody({
       matcher.seek(startIndex);
       rerender();
     }
-    const engine = settings.engine === "typing" ? new TypingEngine() : new BrowserSpeechEngine();
+    const engine =
+      settings.engine === "typing"
+        ? new TypingEngine()
+        : settings.engine === "model"
+          ? new QuranModelEngine()
+          : new BrowserSpeechEngine();
     if (!engine.isSupported()) {
       setMessage("Этот браузер не умеет распознавать речь. Откройте сайт в Chrome или Safari.");
       return;
     }
     engineRef.current = engine;
-    sessionStart.current = Date.now();
     setElapsed(0);
     engine.start({
       onResult,
       onState: (state, msg) => {
         setEngineState(state);
-        if (msg) setMessage(msg);
+        setMessage(state === "loading" || state === "error" ? (msg ?? null) : null);
+        // Время занятия считаем с момента, когда микрофон реально слушает.
+        if (state === "listening") sessionStart.current ??= Date.now();
         if (state === "error" && msg && !/связи/.test(msg)) {
           engineRef.current = null;
           saveSession();
@@ -201,6 +209,7 @@ function ReaderBody({
   const stopRef = useRef(stop);
   stopRef.current = stop;
   useEffect(() => () => void (engineRef.current && stopRef.current()), []);
+
 
   // Держать текущее слово в поле зрения.
   const cursor = matcher.state.cursor;
@@ -328,7 +337,7 @@ function ReaderBody({
       </main>
 
       <footer className="reader-bottom">
-        {message && <div className="toast">{message}</div>}
+        {message && <div className={`toast ${engineState === "loading" ? "info" : ""}`}>{message}</div>}
         {settings.showTranscript && listening && (
           <div className="transcript" dir="rtl" lang="ar">
             {transcript || "…"}
@@ -379,11 +388,11 @@ function ReaderBody({
               <RestartIcon />
             </button>
             <button
-              className={`mic ${listening ? "on" : ""}`}
-              onClick={() => (listening ? stop() : start())}
-              aria-label={listening ? "Остановить" : "Начать чтение"}
+              className={`mic ${listening ? "on" : ""} ${engineState === "loading" ? "loading" : ""}`}
+              onClick={() => (active ? stop() : start())}
+              aria-label={active ? "Остановить" : "Начать чтение"}
             >
-              {listening ? <StopIcon width={30} height={30} /> : <MicIcon width={30} height={30} />}
+              {active ? <StopIcon width={30} height={30} /> : <MicIcon width={30} height={30} />}
             </button>
           </div>
         </div>
