@@ -1,0 +1,4 @@
+node_modules
+dist
+# Генерируется из пакетов при сборке (npm run data)
+public/data
