@@ -8,7 +8,7 @@ import { buildWords, RecitationMatcher, Status, summarize, type ExpectedWord } f
 import { recordSession, setLastPosition, updateSettings, useData } from "../../store/store";
 import { duration } from "../format";
 import { BackIcon, BulbIcon, EyeIcon, EyeOffIcon, MicIcon, RestartIcon, StopIcon } from "../components/Icons";
-import { feedback } from "../feedback";
+import { feedback, unlockFeedback } from "../feedback";
 
 interface Props {
   surah: number;
@@ -99,6 +99,8 @@ function ReaderBody({
   const [elapsed, setElapsed] = useState(0);
   const [finished, setFinished] = useState<ReturnType<typeof summarize> | null>(null);
   const [typed, setTyped] = useState("");
+  const [mistakeNote, setMistakeNote] = useState<string | null>(null);
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const engineRef = useRef<RecognitionEngine | null>(null);
   const sessionStart = useRef<number | null>(null);
@@ -152,6 +154,11 @@ function ReaderBody({
         feedback(settings.sound, settings.vibrate);
         setFlash(new Set(update.newMistakes));
         setTimeout(() => setFlash(new Set()), 900);
+        // Заметная плашка внизу: видно, даже если читающий уже ушёл дальше по тексту.
+        const w = words[update.newMistakes[0]];
+        setMistakeNote(`Ошибка: ${w.text} (аят ${w.ayah})`);
+        if (noteTimer.current) clearTimeout(noteTimer.current);
+        noteTimer.current = setTimeout(() => setMistakeNote(null), 3500);
       }
       rerender();
       if (matcher.done) {
@@ -163,6 +170,7 @@ function ReaderBody({
   );
 
   const start = useCallback(() => {
+    if (settings.sound) unlockFeedback();
     setMessage(null);
     setFinished(null);
     if (matcher.done) {
@@ -194,7 +202,7 @@ function ReaderBody({
         }
       },
     });
-  }, [matcher, onResult, rerender, saveSession, settings.engine, startIndex]);
+  }, [matcher, onResult, rerender, saveSession, settings.engine, settings.sound, startIndex]);
 
   // Таймер занятия.
   useEffect(() => {
@@ -338,6 +346,11 @@ function ReaderBody({
 
       <footer className="reader-bottom">
         {message && <div className={`toast ${engineState === "loading" ? "info" : ""}`}>{message}</div>}
+        {mistakeNote && (
+          <div className="toast mistake" dir="rtl" lang="ar">
+            {mistakeNote}
+          </div>
+        )}
         {settings.showTranscript && listening && (
           <div className="transcript" dir="rtl" lang="ar">
             {transcript || "…"}

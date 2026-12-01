@@ -872,6 +872,14 @@ h2 {
   color: var(--bad);
   font-size: 14px;
 }
+.toast.mistake {
+  font-family: var(--quran-font), var(--ui-font);
+  font-size: 18px;
+  text-align: center;
+  background: var(--bad);
+  color: #fff;
+  animation: flash 0.9s ease;
+}
 .toast.info {
   background: var(--surface-2);
   color: var(--text);
