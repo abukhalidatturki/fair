@@ -89,6 +89,10 @@ npm run model    # → public/models/whisper-base-ar-quran
   GitHub Pages — нет.
 - Файлы модели (`public/models`) нужно выложить вместе с сайтом или на отдельное
   хранилище (например, свой репозиторий на Hugging Face).
+- Сейчас сайт с моделью опубликован как статическая страница Hugging Face
+  (там заголовки задаются в README страницы):
+  `npm run build && HF_TOKEN=hf_... python3 tools/deploy_hf.py`
+  → https://abukhaleed777-tanzeel-ai.static.hf.space
 
 ## Устройство
 

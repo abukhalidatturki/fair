@@ -118,6 +118,14 @@ export class QuranModelEngine implements RecognitionEngine {
   start(h: EngineHandlers): void {
     this.h = h;
     this.active = true;
+    // iPhone (Safari) разрешает звук только прямо в момент нажатия кнопки,
+    // поэтому AudioContext создаём сразу, до загрузки модели.
+    try {
+      this.ctx = new AudioContext({ sampleRate: RATE });
+    } catch {
+      this.ctx = new AudioContext();
+    }
+    void this.ctx.resume();
     void this.run();
   }
 
@@ -133,11 +141,20 @@ export class QuranModelEngine implements RecognitionEngine {
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       if (!this.active) return this.release();
-      this.ctx = new AudioContext({ sampleRate: RATE });
+      let src: MediaStreamAudioSourceNode;
+      try {
+        src = this.ctx!.createMediaStreamSource(this.stream);
+      } catch {
+        // Firefox не соединяет микрофон с AudioContext другой частоты — берём родную и пересчитываем.
+        void this.ctx?.close();
+        this.ctx = new AudioContext();
+        await this.ctx.resume().catch(() => {});
+        src = this.ctx.createMediaStreamSource(this.stream);
+      }
       const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
-      await this.ctx.audioWorklet.addModule(url);
+      await this.ctx!.audioWorklet.addModule(url);
       URL.revokeObjectURL(url);
-      const src = this.ctx.createMediaStreamSource(this.stream);
+      if (!this.ctx) return;
       const node = new AudioWorkletNode(this.ctx, "tanzeel-capture");
       const mute = this.ctx.createGain();
       mute.gain.value = 0;
