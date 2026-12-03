@@ -7,7 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;0,800;1,500&family=Golos+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;0,800;1,500&family=Golos+Text:wght@400;500;600;700;800&family=Amiri&display=swap" rel="stylesheet">
 <script>
 (function(){ try {
   var t = window.Telegram && window.Telegram.WebApp, dark;
@@ -127,6 +127,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation;color:inherit}
 .cat-i img{width:100%;aspect-ratio:225/288;object-fit:cover;border-radius:6px;background:#e9e6df;margin-bottom:3px}
 .cat-t{font:700 13.5px/1.2 var(--serif)}
 .cat-v{font-size:12px;color:var(--muted)}
+.cat-ar{font:500 14px/1.7 "Amiri",var(--serif);color:var(--ink);text-align:right}
 .cat-p{font-size:13px;font-weight:700}
 .cat-p em{font-style:normal;font-weight:500;color:var(--muted);font-size:11.5px;display:block}
 .r-spine{width:6px;align-self:stretch;border-radius:2px;background:var(--c);flex:none}
@@ -308,7 +309,8 @@ var CATALOG = [
   { id:'navavi',       t:'Имам ан-Навави', v:'Али ат-Тантави', pr:500, k:['навави'] },
   { id:'umar',         t:'История жизни Умара', v:'Али ат-Тантави', pr:650, k:['умар'] },
   { id:'chto-znat',    t:'Что ты должен знать об Исламе', v:'Али ат-Тантави', pr:300, k:['должен','знать'] },
-  { id:'zapad',        t:'Исламский взгляд на западную цивилизацию', v:'Али ат-Тантави', pr:300, k:['запад'] }
+  { id:'zapad',        t:'Исламский взгляд на западную цивилизацию', v:'Али ат-Тантави', pr:300, k:['запад'] },
+  { id:'minhaj',       t:'Минхадж аль-Абидин', v:'имам аль-Газали', ar:'مِنْهَاجُ الْعَابِدِينَ إِلَى جَنَّةِ رَبِّ الْعَالَمِينَ', pr:null, k:['минха'] }
 ];
 function catById(id){ for (var i=0;i<CATALOG.length;i++) if (CATALOG[i].id === id) return CATALOG[i]; return null; }
 function normT(t){ return String(t || '').toLowerCase().replace(/ё/g,'е'); }
@@ -751,8 +753,8 @@ function openCatalog(){
     '<div class="cat">' + CATALOG.map(function(c){
       var have = state.books.some(function(b){ return imgOf(b) === c.id; });
       return '<button class="cat-i" data-cat="' + c.id + '"><img src="' + imgSrc(c.id) + '" alt="" loading="lazy">' +
-        '<span class="cat-t">' + esc(c.t) + '</span>' + (c.v ? '<span class="cat-v">' + esc(c.v) + '</span>' : '') +
-        '<span class="cat-p">' + money(c.pr) + (have ? ' <em>уже добавлена</em>' : '') + '</span></button>';
+        '<span class="cat-t">' + esc(c.t) + '</span>' + (c.ar ? '<span class="cat-ar" dir="rtl" lang="ar">' + esc(c.ar) + '</span>' : '') + (c.v ? '<span class="cat-v">' + esc(c.v) + '</span>' : '') +
+        '<span class="cat-p">' + (c.pr != null ? money(c.pr) : 'цена —') + (have ? ' <em>уже добавлена</em>' : '') + '</span></button>';
     }).join('') + '</div>');
 }
 function openForm(id, catId){
@@ -770,7 +772,7 @@ function openForm(id, catId){
     '<button type="button" data-own="0" class="' + (own ? '' : 'on') + '">Другое</button></div>' +
     '<label class="fld" id="f-p-wrap" style="' + (own ? 'display:none' : '') + '">Название издательства<input id="f-p" list="f-pubs" value="' + esc(b ? b.p : '') + '" placeholder="Издательство"></label>' +
     '<datalist id="f-pubs">' + Object.keys(pubs).map(function(p){ return '<option value="' + esc(p) + '">'; }).join('') + '</datalist>' +
-    '<div class="two"><label class="fld">Цена, ₽<input id="f-pr" inputmode="decimal" value="' + (b ? b.pr : (cat ? cat.pr : '')) + '" placeholder="500"></label>' +
+    '<div class="two"><label class="fld">Цена, ₽<input id="f-pr" inputmode="decimal" value="' + (b ? b.pr : (cat && cat.pr != null ? cat.pr : '')) + '" placeholder="500"></label>' +
     '<label class="fld">Привезено, шт<input id="f-q" inputmode="numeric" value="' + (b ? b.q : '') + '" placeholder="20"></label></div>' +
     '<label class="fld">Закупочная цена, ₽ <span class="opt">(необязательно, видите только вы)</span><input id="f-c" inputmode="decimal" value="' + (b && b.c != null ? b.c : '') + '" placeholder="Почём взяли у оптовика"></label>' +
     (b ? '<div class="hint">Продано всего ' + sold + ', осталось ' + (b.q - sold) + '. Если довезли ещё, увеличьте «Привезено».</div>' : '') +
@@ -782,7 +784,7 @@ function openForm(id, catId){
   photoPicker();
   $('#f-t').addEventListener('input', function(){ if (formImg === undefined) photoPicker(); });
   if (!b && !cat) setTimeout(function(){ var el = $('#f-t'); if (el) el.focus(); }, 60);
-  if (cat) setTimeout(function(){ var el = $('#f-q'); if (el) el.focus(); }, 60);
+  if (cat) setTimeout(function(){ var el = $(cat.pr != null ? '#f-q' : '#f-pr'); if (el) el.focus(); }, 60);
 }
 function saveBook(id){
   var t = $('#f-t').value.trim(), own = $('#f-seg .on').dataset.own === '1', p = $('#f-p').value.trim();
