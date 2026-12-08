@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тайны арабского мира</title>
+<meta name="claude:search" content="Приключенческая игра для изучения арабского языка: путешествие по карте из шести городов, где каждая дверь заперта на замки-задания. Игрок переводит надписи, слушает слова, собирает предложения, ищет лишнее слово и корни, получает монеты, звёзды и артефакты тайных комнат. Ночная восточная палитра, иллюстрированная карта острова и арочные двери с фонарями. Похоже на обучающий квест или карту уровней.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Nunito:wght@400;600;700;800&family=Philosopher:wght@400;700&display=swap">
+<style>
+/* VOICE occasion: обучающая игра-приключение, тёплая и таинственная
+   IDEA старинная карта путешественника и запертые двери медины, замки на двери = задания
+   PICTURE иллюстрированная карта острова с шестью городами; на уровне — большая арка с дверью, фонарями и замками
+   COLOUR ночь-индиго как фон, песочное золото ведёт, бирюза — успех и вода, терракота — акцент и ошибки
+   TYPE Philosopher для заголовков, Nunito для текста, Amiri для арабских надписей
+   LAYOUT ноутбук: карта слева, панель городов справа; телефон: HUD, карта, список городов столбиком */
+:root{color-scheme:dark;--bg:#120d2b;--p:#1e1745;--p2:#2a2163;--ln:#3c3180;--ink:#f6efe0;--mut:#cbc2e4;--gold:#f2b544;--gold2:#ffd47a;--tq:#2ec4b6;--red:#f06a5a;--terra:#d9653b;--sea:#1d8fa6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+h1,h2,h3{font-family:Philosopher,Georgia,serif;line-height:1.08;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.ar{font-family:Amiri,"Noto Naskh Arabic",serif;direction:rtl}
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px max(16px,3vw);background:#0d0922;border-bottom:1px solid var(--ln)}
+.hud .brand{font-family:Philosopher,serif;font-weight:700;font-size:20px;margin-inline-end:auto;background:none;border:0;padding:4px 0}
+.stat{display:flex;align-items:center;gap:6px;font-weight:800;white-space:nowrap}
+.stat svg{width:22px;height:22px}
+.nav{display:flex;gap:6px}
+.btn{border:1px solid var(--ln);background:var(--p2);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700}
+.btn:hover{background:#352a7a}
+.btn.gold{background:var(--gold);color:#2a1700;border-color:var(--gold2)}
+.btn.gold:hover{background:var(--gold2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+main{overflow:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:18px max(16px,3vw) 40px}
+/* map */
+.mapgrid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:18px;align-items:start}
+.map{position:sticky;top:0;border-radius:22px;overflow:hidden;background:linear-gradient(#2fb3c4,#16708f);aspect-ratio:1000/640;border:2px solid #5ad6d0}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map text{font-family:Philosopher,serif;font-weight:700;paint-order:stroke;stroke:#3b1f08;stroke-width:5px;fill:#fff4d6}
+.city{cursor:pointer}
+.city.lock{cursor:not-allowed}
+.pulse{animation:pl 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pl{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.5)}}
+.side{display:grid;gap:10px}
+.side h2{font-size:24px}
+.crow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;text-align:start;width:100%}
+.crow:hover:not(:disabled){border-color:var(--gold)}
+.crow:disabled{opacity:.5;cursor:not-allowed}
+.crow b{display:block;font-size:17px}
+.crow small{color:var(--mut);font-size:13px}
+.dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:Amiri,serif;font-size:22px;color:#1b0f00}
+.bar{height:6px;border-radius:4px;background:#0d0922;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+.shelf{display:flex;flex-wrap:wrap;gap:8px}
+.art{display:flex;align-items:center;gap:6px;background:#0d0922;border:1px solid var(--ln);border-radius:999px;padding:4px 10px 4px 4px;font-size:13px}
+.art svg{width:26px;height:26px}
+.art.no{opacity:.4}
+/* city */
+.chead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;padding:22px;border-radius:22px;margin-bottom:18px;background:linear-gradient(120deg,var(--cc),#1e1745 75%)}
+.chead h1{font-size:clamp(32px,5vw,48px)}
+.chead .ar{font-size:clamp(34px,6vw,56px);line-height:1}
+.chead p{margin:6px 0 0;max-width:62ch}
+.doors{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.door{background:var(--p);border:1px solid var(--ln);border-radius:18px;padding:12px;text-align:center;display:grid;gap:6px;justify-items:center}
+.door:hover:not(:disabled){border-color:var(--gold);transform:translateY(-2px)}
+.door:disabled{opacity:.5;cursor:not-allowed}
+.door svg.mini{width:96px;height:110px}
+.door b{font-size:17px}
+.door small{color:var(--mut);font-size:13px;line-height:1.3}
+.stars{color:var(--gold);letter-spacing:2px;font-size:18px}
+.stars i{font-style:normal;color:#4a3f7d}
+.door.boss{border-color:var(--terra)}
+.door.secret{border-style:dashed;border-color:var(--tq)}
+.learn{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:18px;padding:16px}
+.card h3{font-size:20px;margin-bottom:8px}
+.card ul{margin:0;padding-inline-start:18px}
+.card li{margin:3px 0}
+/* play */
+.play{max-width:860px;margin:0 auto;padding:14px max(16px,3vw) 40px;display:grid;gap:14px}
+.ptop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ptop .t{margin-inline-end:auto;font-weight:800}
+.hearts svg{width:24px;height:24px;margin-inline-end:2px}
+.scene{position:relative;background:#0b2236;height:clamp(170px,30vh,300px);border-radius:20px;overflow:hidden;border:1px solid var(--ln)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.dl{transition:transform 1s cubic-bezier(.6,.05,.3,1);transform-box:fill-box}
+.dl.l{transform-origin:left center}
+.dl.r{transform-origin:right center}
+.open .dl{transform:scaleX(.08)}
+.task{background:var(--p);border:1px solid var(--ln);border-radius:20px;padding:18px;display:grid;gap:12px;text-align:center}
+.task h2{font-size:26px}
+.task .q{color:var(--mut);margin:0}
+.task .sub{color:var(--gold2);font-weight:700}
+.plate{background:#0a0720;border-radius:16px;padding:12px 16px;font-size:clamp(34px,7vw,52px);line-height:1.5;min-height:84px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.plate.big{font-size:clamp(60px,14vw,96px)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{background:var(--p2);border:1px solid var(--ln);border-radius:14px;min-height:56px;padding:10px;font-size:18px;font-weight:700}
+.opt.ar{font-size:28px;font-weight:400;line-height:1.3}
+.opt:hover:not(:disabled){border-color:var(--gold)}
+.opt.ok{background:#13584f;border-color:var(--tq)}
+.opt.no{background:#5c2130;border-color:var(--red)}
+.opt.off{opacity:.3}
+.opt:disabled{cursor:default}
+.fb{border-radius:14px;padding:12px 14px;text-align:start;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.fb.good{background:#0f4a44;border:1px solid var(--tq)}
+.fb.bad{background:#4a1a27;border:1px solid var(--red)}
+.fb b{display:block}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.slot{min-height:76px;border:2px dashed var(--ln);border-radius:16px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;direction:rtl}
+.tile{background:#f3e2bd;color:#2a1700;border:0;border-radius:12px;padding:4px 14px;font-family:Amiri,serif;font-size:28px;min-height:52px;box-shadow:0 3px 0 #b8925a}
+.tile.used{visibility:hidden}
+.pool{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;direction:rtl}
+.listen{width:92px;height:92px;border-radius:50%;border:0;background:var(--tq);display:grid;place-items:center;margin:0 auto}
+.listen svg{width:46px;height:46px}
+.tr{color:var(--mut);font-size:15px}
+.memw{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;direction:rtl}
+.memw span{background:#f3e2bd;color:#2a1700;border-radius:12px;padding:4px 16px;font-size:36px}
+.timer{height:6px;background:#0d0922;border-radius:4px;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--gold);animation:tm 5s linear forwards}
+@keyframes tm{from{width:100%}to{width:0}}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;background:var(--terra);color:#fff}
+.win{text-align:center;display:grid;gap:12px;justify-items:center}
+.win svg{width:180px;height:140px}
+.win .stars{font-size:40px}
+/* guide */
+.guide h1{font-size:clamp(32px,5vw,46px);margin-bottom:6px}
+.guide .lead{color:var(--mut);max-width:70ch;margin:0 0 18px}
+.loop{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-bottom:18px}
+.loop div{flex:1 1 130px;background:var(--p);border:1px solid var(--ln);border-radius:16px;padding:12px}
+.loop b{display:block;font-family:Philosopher,serif;font-size:19px;color:var(--gold2)}
+.loop small{color:var(--mut);font-size:14px}
+.loop em{align-self:center;font-style:normal;color:var(--gold);font-size:22px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--ln);vertical-align:top}
+th{color:var(--mut);font-weight:700;font-size:14px}
+td .ar{font-size:22px}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.types div{background:var(--p);border:1px solid var(--ln);border-radius:16px;padding:12px}
+.types b{display:block;font-size:17px}
+.types p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.gsec{margin:26px 0 12px;font-size:26px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--p2);border:1px solid var(--gold);border-radius:12px;padding:10px 16px;font-weight:700;z-index:5}
+@media(max-width:860px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.hud .brand{font-size:17px;width:100%}.chead{grid-template-columns:minmax(0,1fr)}.opts{gap:8px}.opt{font-size:16px}.doors{grid-template-columns:repeat(2,minmax(0,1fr))}.task{padding:14px}.task h2{font-size:22px}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.pulse,.timer i{animation:none}.dl{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hud">
+    <button class="brand" id="home">Тайны арабского мира</button>
+    <span class="stat" title="Монеты"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f2b544"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#b07812" stroke-width="2"/></svg><span id="coins">0</span></span>
+    <span class="stat" title="Звёзды"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="#ffd47a"/></svg><span id="stars">0</span></span>
+    <span class="stat" title="Артефакты"><svg viewBox="0 0 24 24"><path d="M5 9h14v11H5z" fill="#d9653b"/><path d="M4 6h16v4H4z" fill="#f2b544"/><rect x="10" y="9" width="4" height="5" fill="#ffd47a"/></svg><span id="arts">0</span></span>
+    <nav class="nav"><button class="btn" id="toMap">Карта</button><button class="btn" id="toGuide">Как устроена игра</button></nav>
+  </header>
+  <main id="main"><div class="wrap">Загрузка карты…</div></main>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Учебный материал ---------- */
+const LET=[['ا','алиф','а'],['ب','ба','б'],['ت','та','т'],['ث','са','межзубное с'],['ج','джим','дж'],['ح','ха','глубокое х'],['خ','хо','х'],['د','даль','д'],['ذ','заль','межзубное з'],['ر','ра','р'],['ز','зай','з'],['س','син','с'],['ش','шин','ш'],['ص','сад','твёрдое с'],['ط','то','твёрдое т'],['ع','айн','гортанный звук'],['غ','гайн','картавое р'],['ف','фа','ф'],['ق','каф','глубокое к'],['ك','кяф','к'],['ل','лям','л'],['م','мим','м'],['ن','нун','н'],['ه','ха','лёгкое h'],['و','вав','в / у'],['ي','йа','й / и']];
+const W1=[['بَاب','дверь','баб'],['بَيْت','дом','бейт'],['قَلَم','ручка','калам'],['كِتَاب','книга','китаб'],['شَمْس','солнце','шамс'],['قَمَر','луна','камар'],['مَاء','вода','ма'],['وَلَد','мальчик','валад'],['بِنْت','девочка','бинт'],['نُور','свет','нур'],['سَمَك','рыба','самак'],['يَد','рука','яд']];
+const W2=[['مِفْتَاح','ключ','мифтах'],['كَنْز','сокровище','канз'],['صُنْدُوق','сундук','сундук'],['مِصْبَاح','светильник','мисбах'],['سُوق','рынок','сук'],['جَمَل','верблюд','джамаль'],['نَهْر','река','нахр'],['سَفِينَة','корабль','сафина'],['مَدِينَة','город','мадина'],['طَرِيق','дорога','тарик'],['ذَهَب','золото','захаб'],['خَرِيطَة','карта','харита'],['نَجْم','звезда','наджм'],['صَحْرَاء','пустыня','сахра'],['تَاجِر','купец','таджир'],['قَصْر','дворец','каср'],['حَدِيقَة','сад','хадика'],['بَحْر','море','бахр']];
+const V=a=>a.map(([ar,ru,tr])=>({ar,ru,tr}));
+const VA=V(W1),VB=V(W2),VALL=VA.concat(VB);
+const ODD=[
+ [['جَمَل','حِصَان','قِطّ'],'قَلَم','Животные: верблюд, конь, кошка. قَلَم — ручка.'],
+ [['أَحْمَر','أَزْرَق','أَخْضَر'],'بَيْت','Цвета: красный, синий, зелёный. بَيْت — дом.'],
+ [['أَب','أُمّ','أَخ'],'شَمْس','Семья: отец, мать, брат. شَمْس — солнце.'],
+ [['خُبْز','تَمْر','حَلِيب'],'سَفِينَة','Еда: хлеб, финики, молоко. سَفِينَة — корабль.'],
+ [['نَهْر','بَحْر','مَاء'],'ذَهَب','Вода: река, море, вода. ذَهَب — золото.'],
+ [['ذَهَب','فِضَّة','جَوْهَرَة'],'جَمَل','Сокровища: золото, серебро, самоцвет. جَمَل — верблюд.']];
+const ODDR=[
+ [['كِتَاب','كَاتِب','مَكْتَبَة'],'قَلَم','Три слова от корня ك ت ب «писать». قَلَم тоже о письме, но корень другой: ق ل م.'],
+ [['مِفْتَاح','فَتَحَ','مَفْتُوح'],'مِصْبَاح','Ключ, открыл, открытый — корень ف ت ح. مِصْبَاح — от ص ب ح.'],
+ [['مَدْرَسَة','دَرْس','مُدَرِّس'],'مَلْعَب','Школа, урок, учитель — корень د ر س. مَلْعَب — от ل ع ب.'],
+ [['عِلْم','عَالِم','مَعْلُوم'],'مَطْبَخ','Знание, учёный, известное — корень ع ل م. مَطْبَخ — кухня, от ط ب خ.']];
+const GD=[
+ {ar:'___ كِتَابٌ',q:'«Это книга». Выберите указательное слово.',o:['هٰذَا','هٰذِهِ'],why:'كِتَاب — мужского рода, поэтому هٰذَا.'},
+ {ar:'___ مَدِينَةٌ',q:'«Это город». Выберите указательное слово.',o:['هٰذِهِ','هٰذَا'],why:'Окончание ة (та-марбута) — признак женского рода, поэтому هٰذِهِ.'},
+ {ar:'___ سَفِينَةٌ',q:'«Это корабль». Выберите указательное слово.',o:['هٰذِهِ','هٰذَا'],why:'سَفِينَة оканчивается на ة — женский род.'},
+ {ar:'___ قَصْرٌ',q:'«Это дворец». Выберите указательное слово.',o:['هٰذَا','هٰذِهِ'],why:'قَصْر — мужского рода.'},
+ {q:'Как сказать «мы»?',o:['نَحْنُ','هُمْ','أَنَا','أَنْتُمْ'],why:'نَحْنُ — мы, هُمْ — они, أَنَا — я, أَنْتُمْ — вы.'},
+ {q:'Как сказать «она»?',o:['هِيَ','هُوَ','أَنْتِ','نَحْنُ'],why:'هِيَ — она, هُوَ — он, أَنْتِ — ты (к женщине).'},
+ {q:'Как сказать «ты», обращаясь к женщине?',o:['أَنْتِ','أَنْتَ','هِيَ','أَنَا'],why:'أَنْتِ (анти) — к женщине, أَنْتَ (анта) — к мужчине.'},
+ {ar:'الْمَدِينَةُ ___',q:'«Город красивый».',o:['جَمِيلَةٌ','جَمِيلٌ'],why:'Прилагательное согласуется в роде: مَدِينَة женского рода → جَمِيلَةٌ.'},
+ {ar:'الْبَيْتُ ___',q:'«Дом большой».',o:['كَبِيرٌ','كَبِيرَةٌ'],why:'بَيْت мужского рода → كَبِيرٌ.'},
+ {q:'Как сказать «его книга»?',o:['كِتَابُهُ','كِتَابِي','كِتَابُكَ','كِتَابُهَا'],why:'ـهُ — его, ـي — мой, ـكَ — твой, ـهَا — её.'},
+ {q:'Как сказать «ключ от дома»?',o:['مِفْتَاحُ الْبَيْتِ','الْمِفْتَاحُ الْبَيْتُ','مِفْتَاحٌ بَيْتٌ'],why:'Это идафа: первое слово без артикля и танвина, второе — с артиклем в родительном падеже.'},
+ {ar:'الشَّمْسُ',q:'Как читается это слово?',o:['аш-шамсу','аль-шамсу','ас-самсу'],ru:1,why:'ش — «солнечная» буква: звук л в артикле уподобляется ей.'},
+ {ar:'الْقَمَرُ',q:'Как читается это слово?',o:['аль-камару','ак-камару','ан-намару'],ru:1,why:'ق — «лунная» буква: артикль читается полностью — аль.'},
+ {ar:'الْمِفْتَاحُ ___ الصُّنْدُوقِ',q:'«Ключ в сундуке». Выберите предлог.',o:['فِي','عَلَى','مِنْ','إِلَى'],why:'فِي — в, عَلَى — на, مِنْ — из, إِلَى — к.'}];
+const GC=[
+ {ar:'ل ع ب',q:'Какое слово означает место действия? Модель مَفْعَل.',o:['مَلْعَب','لَاعِب','لَعِبَ','أَلْعَاب'],why:'مَلْعَب — стадион, «место игры». لَاعِب — игрок, لَعِبَ — играл, أَلْعَاب — игры.'},
+ {ar:'ك ت ب',q:'Кто совершает действие? Модель فَاعِل.',o:['كَاتِب','مَكْتُوب','مَكْتَب','كُتُب'],why:'كَاتِب — пишущий, писатель. مَكْتُوب — написанное, مَكْتَب — кабинет, كُتُب — книги.'},
+ {ar:'ف ت ح',q:'Инструмент по модели مِفْعَال.',o:['مِفْتَاح','فَاتِح','مَفْتُوح','فَتْح'],why:'مِفْتَاح — ключ, «то, чем открывают». فَاتِح — открывающий, مَفْتُوح — открытый.'},
+ {ar:'مَكْتُوب',q:'Модель مَفْعُول — «то, с чем совершили действие». Что значит слово?',o:['написанное','писатель','библиотека','писал'],ru:1,why:'مَكْتُوب — написанное; отсюда же «мактуб» — письмо.'},
+ {ar:'د ر س',q:'Место по модели مَفْعَلَة.',o:['مَدْرَسَة','دَرْس','مُدَرِّس'],why:'مَدْرَسَة — школа, «место учёбы». دَرْس — урок, مُدَرِّس — учитель.'},
+ {ar:'ص ب ح',q:'Инструмент по модели مِفْعَال.',o:['مِصْبَاح','صَبَاح','صُبْح'],why:'مِصْبَاح — светильник, «то, что даёт утренний свет». صَبَاح — утро.'}];
+const GW=[
+ {q:'«Он пошёл»',o:['ذَهَبَ','ذَهَبَتْ','ذَهَبْتُ','يَذْهَبُ'],why:'ذَهَبَ — он пошёл; ذَهَبَتْ — она пошла; ذَهَبْتُ — я пошёл; يَذْهَبُ — он идёт.'},
+ {q:'«Она пишет»',o:['تَكْتُبُ','يَكْتُبُ','كَتَبَتْ','أَكْتُبُ'],why:'Приставка تـ в настоящем времени — «она» (и «ты»). كَتَبَتْ — она написала.'},
+ {q:'«Я открыл»',o:['فَتَحْتُ','فَتَحَ','أَفْتَحُ','فَتَحَتْ'],why:'Окончание ـتُ в прошедшем времени — «я». أَفْتَحُ — я открываю.'},
+ {q:'«Мы читаем»',o:['نَقْرَأُ','قَرَأْنَا','يَقْرَأُ','تَقْرَأُ'],why:'Приставка نـ — «мы» в настоящем; قَرَأْنَا — мы прочитали.'},
+ {q:'«Две книги»',o:['كِتَابَانِ','كُتُبٌ','كِتَابٌ'],why:'Двойственное число — окончание ـَانِ. كُتُب — много книг.'},
+ {ar:'عَلَّمَ',q:'Удвоенная средняя буква (форма II) часто значит «заставить делать». Что значит слово?',o:['научил','знал','учёный','знание'],ru:1,why:'عَلِمَ — знал, عَلَّمَ — научил, عَالِم — учёный, عِلْم — знание.'},
+ {ar:'اِسْتَخْرَجَ',q:'Форма X (اِسْتَـ) от корня خ ر ج «выходить». Что значит слово?',o:['извлёк','вышел','выход','выходит'],ru:1,why:'خَرَجَ — вышел; اِسْتَخْرَجَ — извлёк, «добыл наружу».'}];
+const ROOTS=[['مَكْتَبَة','библиотека','ك ت ب',['م ك ت','ت ب ة','ك ب ت']],['مِفْتَاح','ключ','ف ت ح',['م ف ت','ت ا ح','ف ح ت']],['مَدْرَسَة','школа','د ر س',['م د ر','ر س ة','د س ر']],['مَلْعَب','стадион','ل ع ب',['م ل ع','ع ب ل','ل ب ع']],['مَطْبَخ','кухня','ط ب خ',['م ط ب','ب خ ط','ط خ ب']],['كَاتِب','писатель','ك ت ب',['ك ا ت','ت ب ك','ك ت ا']],['عَالِم','учёный','ع ل م',['ع ا ل','ل م ع','ع م ل']],['مَسْجِد','мечеть','س ج د',['م س ج','ج د س','س د ج']],['مَشْرُوب','напиток','ش ر ب',['م ش ر','ر و ب','ش ب ر']]];
+const PL=[['كِتَاب','كُتُب','книга'],['بَيْت','بُيُوت','дом'],['وَلَد','أَوْلَاد','мальчик'],['قَلَم','أَقْلَام','ручка'],['مَدِينَة','مُدُن','город'],['بَاب','أَبْوَاب','дверь'],['نَجْم','نُجُوم','звезда'],['بَحْر','بِحَار','море'],['سُوق','أَسْوَاق','рынок']];
+const SC=[['Я открываю дверь','أَنَا أَفْتَحُ الْبَابَ'],['Ключ в сундуке','الْمِفْتَاحُ فِي الصُّنْدُوقِ'],['Купец идёт на рынок','يَذْهَبُ التَّاجِرُ إِلَى السُّوقِ'],['Это большой дворец','هٰذَا قَصْرٌ كَبِيرٌ'],['Мальчик читает книгу','يَقْرَأُ الْوَلَدُ الْكِتَابَ'],['Девочка пишет письмо','تَكْتُبُ الْبِنْتُ رِسَالَةً'],['Город красивый','الْمَدِينَةُ جَمِيلَةٌ'],['Где карта?','أَيْنَ الْخَرِيطَةُ'],['Корабль плывёт по морю','تَسِيرُ السَّفِينَةُ فِي الْبَحْرِ'],['Сад рядом с дворцом','الْحَدِيقَةُ قُرْبَ الْقَصْرِ']];
+const SW=[['Учёный написал книгу','كَتَبَ الْعَالِمُ كِتَابًا'],['Мы нашли ключ от сокровища','وَجَدْنَا مِفْتَاحَ الْكَنْزِ'],['Знание — свет','الْعِلْمُ نُورٌ'],['Студенты читают в библиотеке','يَقْرَأُ الطُّلَّابُ فِي الْمَكْتَبَةِ'],['Она открыла дверь мудрости','فَتَحَتْ بَابَ الْحِكْمَةِ']];
+const PROV=[['الْعِلْمُ نُورٌ','Знание — свет'],['مَنْ جَدَّ وَجَدَ','Кто старается, тот находит'],['الصَّبْرُ مِفْتَاحُ الْفَرَجِ','Терпение — ключ к облегчению'],['خَيْرُ الْأُمُورِ أَوْسَطُهَا','Лучшее из дел — среднее'],['الْوَقْتُ كَالسَّيْفِ','Время подобно мечу']];
+
+/* ---------- Типы заданий ---------- */
+const TYPES={
+ tr:{n:'Перевод надписи',d:'Видишь арабское слово — выбираешь перевод.'},
+ rev:{n:'Обратный перевод',d:'Видишь русское слово — ищешь арабскую надпись.'},
+ listen:{n:'Голос стража',d:'Слушаешь слово и узнаёшь его написание.'},
+ letter:{n:'Знак на камне',d:'Узнаёшь букву и её звук.'},
+ first:{n:'Первая буква',d:'Находишь, с какой буквы начинается слово.'},
+ mem:{n:'Исчезающая надпись',d:'Запоминаешь три слова за 5 секунд и отвечаешь, какое стояло на месте.'},
+ odd:{n:'Лишнее слово',d:'Три слова связаны темой или корнем, четвёртое — лишнее.'},
+ gram:{n:'Закон города',d:'Выбираешь правильную форму: род, местоимение, идафа, время глагола.'},
+ root:{n:'Корень слова',d:'Ищешь три согласные, на которых держится смысл.'},
+ plural:{n:'Множество',d:'Связываешь слово с его «ломаным» множественным числом.'},
+ build:{n:'Сборка надписи',d:'Собираешь предложение из рассыпанных плиток справа налево.'},
+ str:{n:'Свиток',d:'Переводишь целое предложение.'},
+ prov:{n:'Мудрость',d:'Переводишь арабскую пословицу.'}};
+const ch=(base,cor,wr,ar)=>{const o=shuffle([cor,...shuffle(wr).slice(0,3)]);return {...base,k:'choice',opts:o,a:o.indexOf(cor),ao:ar}};
+const dis=(pool,w,f)=>shuffle(pool.filter(x=>x[f]!==w[f])).slice(0,3).map(x=>x[f]);
+const G={
+ tr:c=>{const w=pick(c.v);return ch({t:'tr',q:'Чтобы открыть замок, найдите перевод надписи.',ar:w.ar,why:`${w.ar} (${w.tr}) — «${w.ru}».`},w.ru,dis(c.v,w,'ru'),0)},
+ rev:c=>{const w=pick(c.v);return ch({t:'rev',q:`Какая надпись означает «${w.ru}»?`,why:`«${w.ru}» — ${w.ar} (${w.tr}).`},w.ar,dis(c.v,w,'ar'),1)},
+ listen:c=>{const w=pick(c.v);return ch({t:'listen',q:'Страж произносит слово. Какое оно?',say:w.ar,trn:w.tr,why:`Прозвучало ${w.ar} (${w.tr}) — «${w.ru}».`},w.ar,dis(c.v,w,'ar'),1)},
+ letter:()=>{const L=pick(LET);const f=x=>`${x[1]} — ${x[2]}`;return ch({t:'letter',q:'Какая буква высечена на камне?',ar:L[0],big:1,why:`${L[0]} — «${L[1]}», звук ${L[2]}.`},f(L),shuffle(LET.filter(x=>x!==L)).slice(0,3).map(f),0)},
+ first:c=>{const w=pick(VA);const f=w.ar[0];const L=LET.find(x=>x[0]===f);return ch({t:'first',q:'С какой буквы начинается слово? Арабский читается справа налево.',ar:w.ar,why:`${w.ar} (${w.tr}) начинается с ${f} — «${L?L[1]:''}».`},f,shuffle(LET.filter(x=>x[0]!==f)).slice(0,3).map(x=>x[0]),1)},
+ mem:c=>{const s=shuffle(c.v).slice(0,4);const show=s.slice(0,3);const n=Math.floor(Math.random()*3);const pos=['первым (справа)','вторым','третьим (слева)'][n];const o=shuffle(s.map(x=>x.ar));return {t:'mem',k:'mem',show:show.map(x=>x.ar),q:`Какое слово стояло ${pos}?`,opts:o,a:o.indexOf(show[n].ar),ao:1,why:`Надпись была: ${show.map(x=>x.ar+' — '+x.ru).join(', ')}.`}},
+ odd:c=>{const g=pick(c.odd);return ch({t:'odd',q:'Какое слово лишнее?',why:g[2]},g[1],g[0],1)},
+ gram:c=>{const g=pick(c.g);return ch({t:'gram',q:g.q,ar:g.ar||'',why:g.why},g.o[0],g.o.slice(1),!g.ru)},
+ root:()=>{const r=pick(ROOTS);return ch({t:'root',q:'Найдите корень — три согласные, на которых держится смысл.',ar:r[0],sub:`«${r[1]}»`,why:`${r[0]} — от корня ${r[2]}. Буквы م, ا, ة, و — служебные, они строят модель слова.`},r[2],r[3],1)},
+ plural:()=>{const p=pick(PL),o=PL.filter(x=>x!==p);return Math.random()<.5?ch({t:'plural',q:`Множественное число от слова «${p[2]}»`,ar:p[0],why:`${p[0]} → ${p[1]}. Арабские множественные часто «ломаные»: меняется огласовка и форма внутри корня.`},p[1],o.map(x=>x[1]),1):ch({t:'plural',q:'Это множественное число. Какое у него единственное?',ar:p[1],why:`${p[1]} — множественное от ${p[0]} «${p[2]}».`},p[0],o.map(x=>x[0]),1)},
+ build:c=>{const s=pick(c.s);return {t:'build',k:'build',q:`Соберите надпись: «${s[0]}»`,words:s[1].split(' '),why:`${s[1]} — «${s[0]}».`}},
+ str:c=>{const s=pick(c.s);return ch({t:'str',q:'Прочитайте свиток. Что здесь написано?',ar:s[1],why:`${s[1]} — «${s[0]}».`},s[0],c.s.filter(x=>x!==s).map(x=>x[0]),0)},
+ prov:()=>{const p=pick(PROV);return ch({t:'prov',q:'Надпись над дверью — пословица. Как она переводится?',ar:p[0],why:`${p[0]} — «${p[1]}».`},p[1],PROV.filter(x=>x!==p).map(x=>x[1]),0)}};
+
+/* ---------- Города ---------- */
+const CITIES=[
+ {id:'medina',n:'Медина',ar:'المَدِينَة',th:'Основы: буквы и первые слова',col:'#3fae7a',x:770,y:520,v:VA,
+  lv:[['letter','letter','first','tr'],['letter','tr','rev','first'],['tr','listen','letter','rev'],['mem','listen','first','tr']],sec:['mem','first','letter'],
+  art:'Медный калам',learn:['28 букв и их звуки','Чтение справа налево','Первые 12 слов: дом, дверь, книга…','Огласовки — короткие гласные над и под буквой']},
+ {id:'baghdad',n:'Багдад',ar:'بَغْدَاد',th:'Словарный запас',col:'#2ec4b6',x:820,y:290,v:VB,odd:ODD,
+  lv:[['tr','tr','rev','odd'],['listen','tr','odd','rev'],['mem','odd','tr','listen'],['rev','listen','mem','odd']],sec:['mem','odd','listen'],
+  art:'Свиток слов',learn:['18 слов путешественника: ключ, карта, сундук…','Тематические группы: животные, еда, цвета','Узнавание на слух','Память на написание']},
+ {id:'damascus',n:'Дамаск',ar:'دِمَشْق',th:'Грамматика',col:'#4a7be0',x:620,y:175,v:VALL,odd:ODD,g:GD,
+  lv:[['gram','gram','tr','gram'],['gram','listen','gram','rev'],['gram','gram','mem','gram'],['gram','odd','gram','gram']],sec:['gram','gram','mem'],
+  art:'Дамасская печать',learn:['Мужской и женский род, та-марбута ة','Указательные هٰذَا / هٰذِهِ','Личные местоимения','Идафа и «солнечные» буквы']},
+ {id:'cairo',n:'Каир',ar:'القَاهِرَة',th:'Морфология: корни и модели',col:'#e8a93a',x:420,y:420,v:VALL,odd:ODDR,g:GC,
+  lv:[['root','root','plural','gram'],['plural','root','gram','odd'],['root','gram','plural','listen'],['gram','root','odd','plural']],sec:['root','odd','gram'],
+  art:'Ключ корней',learn:['Трёхбуквенный корень — основа смысла','Модели: فَاعِل деятель, مَفْعَل место, مِفْعَال инструмент','Ломаное множественное число','Семьи слов одного корня']},
+ {id:'cordoba',n:'Кордова',ar:'قُرْطُبَة',th:'Построение предложений',col:'#e0703f',x:210,y:300,v:VALL,g:GD,s:SC,
+  lv:[['build','str','build','tr'],['build','gram','str','build'],['str','build','listen','build'],['build','build','str','mem']],sec:['build','str','build'],
+  art:'Астролябия Кордовы',learn:['Порядок слов: глагол — подлежащее — дополнение','Именное предложение без глагола «быть»','Предлоги فِي, إِلَى, عَلَى','Согласование прилагательного']},
+ {id:'wisdom',n:'Дом мудрости',ar:'بَيْتُ الْحِكْمَةِ',th:'Продвинутые задания',col:'#f2c14e',x:410,y:150,v:VALL,g:GW,s:SW,
+  lv:[['gram','prov','gram','build'],['prov','gram','build','str'],['gram','build','prov','gram'],['build','prov','gram','build']],sec:['prov','build','gram'],
+  art:'Золотая книга',learn:['Спряжение в прошедшем и настоящем','Двойственное число','Породы глагола: II и X','Пословицы и цельные фразы']}];
+CITIES.forEach((c,i)=>{c.i=i;c.types=[...new Set(c.lv.flat())]});
+const C=id=>CITIES.find(c=>c.id===id);
+
+/* ---------- Состояние ---------- */
+const DEMO={coins:240,st:{'medina-0':3,'medina-1':3,'medina-2':2,'medina-3':3,'baghdad-0':3,'baghdad-1':2},guard:{medina:1},sec:{medina:1},q:[],all:0};
+let S=JSON.parse(JSON.stringify(DEMO));
+let R=null; // текущий забег
+const save=()=>{try{localStorage.setItem('tainy-v1',JSON.stringify(S))}catch(e){}};
+const cStars=c=>[0,1,2,3].reduce((s,i)=>s+(S.st[c.id+'-'+i]||0),0);
+const cityOpen=c=>S.all||c.i===0||!!S.guard[CITIES[c.i-1].id];
+const lvOpen=(c,i)=>S.all||i===0||(S.st[c.id+'-'+(i-1)]||0)>0;
+const guardOpen=c=>S.all||[0,1,2,3].every(i=>(S.st[c.id+'-'+i]||0)>0);
+const secOpen=c=>S.all||cStars(c)>=8;
+const current=()=>CITIES.find(c=>cityOpen(c)&&!S.guard[c.id])||CITIES[CITIES.length-1];
+function hud(){
+ $('#coins').textContent=S.coins;
+ $('#stars').textContent=Object.values(S.st).reduce((a,b)=>a+b,0);
+ $('#arts').textContent=Object.keys(S.sec).length+'/6';
+}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+
+/* ---------- Рисунки ---------- */
+const heart=on=>`<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="${on?'#f06a5a':'#3c3180'}"/></svg>`;
+const starStr=n=>'★'.repeat(n)+`<i>${'★'.repeat(3-n)}</i>`;
+function building(c,state){
+ const {x,y,col}=c,lk=state==='lock';
+ const wall=lk?'#9b8f86':'#e9c48a',side=lk?'#7b706a':'#c99a5e',dome=lk?'#8d8a9a':col;
+ let s=`<ellipse cx="${x}" cy="${y+4}" rx="70" ry="14" fill="#000" opacity=".18"/>`;
+ if(state==='cur')s+=`<circle class="pulse" cx="${x}" cy="${y-30}" r="70" fill="none" stroke="#ffd47a" stroke-width="5"/>`;
+ s+=`<rect x="${x+30}" y="${y-92}" width="16" height="92" fill="${wall}"/><rect x="${x+38}" y="${y-92}" width="8" height="92" fill="${side}"/><path d="M${x+27} ${y-92}h22l-11-22z" fill="${dome}"/>`;
+ s+=`<rect x="${x-52}" y="${y-50}" width="92" height="50" fill="${wall}"/><rect x="${x+20}" y="${y-50}" width="20" height="50" fill="${side}"/>`;
+ for(let i=0;i<3;i++)s+=`<path d="M${x-44+i*22} ${y}v-20a7 7 0 0 1 14 0v20z" fill="#7a3d1c" opacity=".8"/>`;
+ s+=`<path d="M${x-36} ${y-50}a30 30 0 0 1 60 0z" fill="${dome}"/><path d="M${x-6} ${y-80}a30 30 0 0 1 30 30h-12a18 30 0 0 0-18-30z" fill="#000" opacity=".15"/><path d="M${x-6} ${y-80}v-12" stroke="${lk?'#777':'#ffd47a'}" stroke-width="3"/><circle cx="${x-6}" cy="${y-94}" r="4" fill="${lk?'#777':'#ffd47a'}"/>`;
+ if(lk)s+=`<g transform="translate(${x-14} ${y-40})"><rect x="0" y="10" width="28" height="22" rx="4" fill="#3b2f66"/><path d="M6 10v-5a8 8 0 0 1 16 0v5" fill="none" stroke="#3b2f66" stroke-width="4"/></g>`;
+ const st=cStars(c),lab=lk?'закрыто':S.guard[c.id]?`★ ${st}/12 · пройдено`:`★ ${st}/12`;
+ s+=`<text x="${x}" y="${y+34}" text-anchor="middle" font-size="26">${esc(c.n)}</text><text x="${x}" y="${y+58}" text-anchor="middle" font-size="18">${lab}</text>`;
+ return `<g class="city${lk?' lock':''}" data-c="${c.id}" tabindex="${lk?-1:0}" role="button" aria-label="${esc(c.n)}">${s}</g>`;
+}
+function mapSVG(){
+ let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ let waves='';for(let i=0;i<46;i++){const x=rnd()*1000,y=rnd()*640;waves+=`<path d="M${x} ${y}q8 -6 16 0t16 0" stroke="#bff3f0" stroke-width="2.5" fill="none" opacity=".55"/>`}
+ let palms='';[[680,420],[560,520],[300,420],[900,400],[520,250],[150,380],[700,120],[330,250]].forEach(([x,y])=>{palms+=`<path d="M${x} ${y}q3 -20 -2 -34" stroke="#7a4a22" stroke-width="5" fill="none"/><g fill="#2f9a5d"><ellipse cx="${x-12}" cy="${y-36}" rx="14" ry="5" transform="rotate(-20 ${x-12} ${y-36})"/><ellipse cx="${x+8}" cy="${y-36}" rx="14" ry="5" transform="rotate(20 ${x+8} ${y-36})"/><ellipse cx="${x-2}" cy="${y-40}" rx="5" ry="12"/></g>`});
+ const cur=current(),done=CITIES.filter(c=>S.guard[c.id]).length;
+ const pts=CITIES.map(c=>`${c.x},${c.y-10}`);
+ const route=`M${pts.join(' L')}`,routeDone=`M${pts.slice(0,done+1).join(' L')}`;
+ return `<svg viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet" aria-label="Карта путешествия">
+ <defs><linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#f0a948"/></linearGradient></defs>
+ ${waves}
+ <path d="M120 180C160 90 300 70 420 90C520 60 640 70 720 110C820 110 930 170 940 260C960 360 900 430 900 500C880 590 770 625 660 600C560 610 480 570 400 545C300 565 190 545 130 470C70 400 60 280 120 180Z" fill="#7fe0d6" transform="translate(0 6) scale(1.01)"/>
+ <path d="M120 180C160 90 300 70 420 90C520 60 640 70 720 110C820 110 930 170 940 260C960 360 900 430 900 500C880 590 770 625 660 600C560 610 480 570 400 545C300 565 190 545 130 470C70 400 60 280 120 180Z" fill="url(#sand)"/>
+ 
+ <ellipse cx="300" cy="200" rx="90" ry="22" fill="#e89a3c" opacity=".5"/><ellipse cx="640" cy="420" rx="110" ry="24" fill="#e89a3c" opacity=".45"/><ellipse cx="250" cy="470" rx="80" ry="18" fill="#e89a3c" opacity=".45"/>
+ <path d="M560 85C510 200 610 260 540 340C470 420 560 480 520 585" stroke="#3fd2c4" stroke-width="16" fill="none" stroke-linecap="round"/>
+ ${palms}
+ <path d="${route}" stroke="#7a4a22" stroke-width="5" stroke-dasharray="4 12" stroke-linecap="round" fill="none" opacity=".7"/>
+ <path d="${routeDone}" stroke="#fff4d6" stroke-width="6" stroke-dasharray="4 12" stroke-linecap="round" fill="none"/>
+ <g transform="translate(70 560)"><circle r="44" fill="#0d5a6e" opacity=".5"/><path d="M0-40L9 0 0 40-9 0z" fill="#ffd47a"/><path d="M-40 0L0-8 40 0 0 8z" fill="#fff4d6"/><text y="-48" text-anchor="middle" font-size="18">С</text></g>
+ <g transform="translate(940 590)"><path d="M-30 0h60l-10 14h-40z" fill="#7a4a22"/><path d="M0 0v-44l26 36z" fill="#fff4d6"/></g>
+ ${CITIES.map(c=>building(c,!cityOpen(c)?'lock':c===cur?'cur':'open')).join('')}
+ </svg>`;
+}
+function doorSVG(c,n,opened){
+ let blocks='';for(let i=0;i<=8;i++){const a=Math.PI*(1-i/8),x=200+68*Math.cos(a),y=130-68*Math.sin(a);blocks+=`<g transform="translate(${x} ${y}) rotate(${90-i*22.5})"><rect x="-17" y="-14" width="34" height="28" rx="5" fill="#c9773a"/><rect x="-17" y="-14" width="34" height="8" rx="4" fill="#e8a45c"/><circle r="6" fill="none" stroke="#7a3d1c" stroke-width="2.5"/></g>`}
+ for(let y=150;y<250;y+=30)for(const x of [132,268])blocks+=`<g transform="translate(${x} ${y})"><rect x="-17" y="-14" width="34" height="28" rx="5" fill="#b96a32"/><rect x="-17" y="-14" width="34" height="7" rx="4" fill="#e09a52"/><circle r="5" fill="none" stroke="#7a3d1c" stroke-width="2.5"/></g>`;
+ let locks='';const sp=Math.min(20,90/Math.max(n,1));for(let i=0;i<n;i++){const x=200+(i-(n-1)/2)*sp;locks+=`<circle class="lk" data-i="${i}" cx="${x}" cy="178" r="7" fill="#1b3f4a" stroke="#ffd47a" stroke-width="2"/>`}
+ const lantern=x=>`<g transform="translate(${x} 0)"><path d="M0 0v58" stroke="#a7884a" stroke-width="2" stroke-dasharray="3 3"/><circle cy="80" r="30" fill="#ffd47a" opacity=".08"/><circle cy="80" r="18" fill="#ffd47a" opacity=".12"/><path d="M-9 62h18l4 10v18l-4 8h-18l-4-8v-18z" fill="#ffcf6b"/><path d="M-9 62h18l4 10h-26z" fill="#c9773a"/><path d="M-9 98h18l-3 6h-12z" fill="#c9773a"/></g>`;
+ const ring=(x,y)=>`<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#7ee0cf" stroke-width="2" opacity=".6"/><circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#7ee0cf" stroke-width="2" opacity=".6"/>`;
+ return `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid meet" style="overflow:visible" class="${opened?'open':''}">
+ <defs><linearGradient id="cave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2f57"/><stop offset="1" stop-color="#1a7f9a"/></linearGradient><linearGradient id="dr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c8b7c"/><stop offset="1" stop-color="#0f5b55"/></linearGradient><radialGradient id="gl"><stop offset="0" stop-color="#fff2c0"/><stop offset="1" stop-color="#f2b544"/></radialGradient></defs>
+ <rect x="-300" y="-300" width="1000" height="300" fill="#0d2f57"/><rect x="-300" width="1000" height="240" fill="url(#cave)"/><rect x="-300" y="236" width="1000" height="300" fill="#0b2236"/><rect x="-300" y="236" width="1000" height="4" fill="#2a6f7f"/>
+ <path d="M-300 0h330c-10 60 10 140-30 240h-300z" fill="${c.col}" opacity=".75"/><path d="M700 0h-330c10 60-10 140 30 240h300z" fill="${c.col}" opacity=".75"/>
+ <path d="M-300 0h300c-20 40-10 90-40 130c-60-10-160-40-260-60z" fill="#000" opacity=".2"/>
+ ${lantern(70)}${lantern(330)}
+ <path d="M150 240V130A50 50 0 0 1 250 130V240Z" fill="url(#gl)"/>
+ <g><path class="dl l" d="M150 240V130A50 50 0 0 1 200 80V240Z" fill="url(#dr)" stroke="#0a3b37" stroke-width="2"/></g>
+ <g><path class="dl r" d="M200 80A50 50 0 0 1 250 130V240H200Z" fill="url(#dr)" stroke="#0a3b37" stroke-width="2"/></g>
+ <g class="dl l" style="transform-origin:150px 160px">${ring(175,130)}${ring(175,215)}</g><g class="dl r" style="transform-origin:250px 160px">${ring(225,130)}${ring(225,215)}</g>
+ ${blocks}
+ <g class="lks">${locks}</g>
+ </svg>`;
+}
+const chestSVG=`<svg viewBox="0 0 180 140"><ellipse cx="90" cy="70" rx="80" ry="60" fill="#ffd47a" opacity=".18"/><rect x="30" y="64" width="120" height="62" rx="6" fill="#c9773a"/><rect x="30" y="64" width="120" height="14" fill="#e8a45c"/><path d="M30 64c0-34 120-34 120 0z" fill="#e09a52"/><path d="M28 50l124-6" stroke="#f2b544" stroke-width="0"/><rect x="80" y="70" width="20" height="24" rx="3" fill="#ffd47a"/><circle cx="90" cy="80" r="3.5" fill="#7a3d1c"/><g fill="#ffd47a"><circle cx="60" cy="40" r="7"/><circle cx="118" cy="36" r="6"/><circle cx="90" cy="26" r="8"/></g><path d="M44 126v-58M136 126v-58" stroke="#7a3d1c" stroke-width="4"/></svg>`;
+const doorMini=(col,st)=>`<svg class="mini" viewBox="0 0 96 110"><path d="M8 110V48a40 40 0 0 1 80 0v62z" fill="${col}"/><path d="M20 110V50a28 28 0 0 1 56 0v60z" fill="${st==='lock'?'#3a3266':'#16786c'}"/><path d="M48 22v88" stroke="#0a3b37" stroke-width="2"/>${st==='lock'?'<rect x="38" y="66" width="20" height="16" rx="3" fill="#cbc2e4"/><path d="M42 66v-5a6 6 0 0 1 12 0v5" stroke="#cbc2e4" stroke-width="3" fill="none"/>':'<circle cx="48" cy="76" r="5" fill="#ffd47a"/>'}</svg>`;
+
+/* ---------- Экраны ---------- */
+const main=$('#main');
+function viewMap(){
+ R=null;hud();
+ const cur=current();
+ main.innerHTML=`<div class="wrap"><div class="mapgrid"><div class="map">${mapSVG()}</div><aside class="side">
+  <h2>Путь путешественника</h2>
+  ${CITIES.map(c=>{const o=cityOpen(c),st=cStars(c);return `<button class="crow" data-c="${c.id}" ${o?'':'disabled'}><span class="dot" style="background:${c.col}">${c.ar.replace(/[\u064B-\u0652]/g,'').replace(/^ال/,'')[0]}</span><span><b>${esc(c.n)}${c===cur&&o?' · вы здесь':''}</b><small>${esc(c.th)}</small><span class="bar"><i style="width:${st/12*100}%"></i></span></span><span class="stars" style="font-size:14px">${o?st+'/12':'—'}</span></button>`}).join('')}
+  <h2 style="margin-top:8px;font-size:20px">Артефакты тайных комнат</h2>
+  <div class="shelf">${CITIES.map(c=>`<span class="art ${S.sec[c.id]?'':'no'}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${c.col}"/><path d="M7 15l5-8 5 8z" fill="#fff4d6"/></svg>${S.sec[c.id]?esc(c.art):'?'}</span>`).join('')}</div>
+ </aside></div></div>`;
+ main.querySelectorAll('[data-c]').forEach(el=>{const c=C(el.dataset.c);const go=()=>{if(!cityOpen(c))return toast(`Сначала победите стража города ${CITIES[c.i-1].n}`);viewCity(c.id)};el.addEventListener('click',go);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
+}
+function viewCity(id){
+ R=null;hud();const c=C(id);const lvn=i=>c.i*6+i+1;
+ const card=(i)=>{const o=lvOpen(c,i),s=S.st[c.id+'-'+i]||0;return `<button class="door" data-k="door" data-i="${i}" ${o?'':'disabled'}>${doorMini(c.col,o?'open':'lock')}<b>Дверь ${i+1}</b><span class="stars">${starStr(s)}</span><small>Уровень ${lvn(i)} · ${c.lv[i].map(t=>TYPES[t].n).join(', ')}</small></button>`};
+ const go=guardOpen(c),so=secOpen(c);
+ main.innerHTML=`<div class="wrap"><section class="chead" style="--cc:${c.col}"><div><h1>${esc(c.n)}</h1><p>${esc(c.th)}. Четыре двери, страж города и тайная комната. Каждая дверь заперта на замки — одно задание открывает один замок.</p></div><div class="ar" lang="ar">${c.ar}</div></section>
+ <div class="doors">${[0,1,2,3].map(card).join('')}
+ <button class="door boss" data-k="guard" ${go?'':'disabled'}>${doorMini('#d9653b',go?'open':'lock')}<b>Страж города</b><span class="stars">${S.guard[c.id]?'побеждён':'6 замков'}</span><small>Уровень ${lvn(4)} · смесь всех заданий. Победа открывает ${c.i<5?CITIES[c.i+1].n:'финал пути'}</small></button>
+ <button class="door secret" data-k="secret" ${so?'':'disabled'}>${doorMini('#2ec4b6',so?'open':'lock')}<b>Тайная комната</b><span class="stars">${S.sec[c.id]?'найдена':'нужно 8 ★'}</span><small>${so?'Внутри артефакт: '+esc(c.art):'Собрано '+cStars(c)+' из 12 звёзд'}</small></button></div>
+ <div class="learn"><div class="card"><h3>Что изучаем в этом городе</h3><ul>${c.learn.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+ <div class="card"><h3>Задания этого города</h3><ul>${c.types.map(t=>`<li><b>${TYPES[t].n}.</b> ${TYPES[t].d}</li>`).join('')}</ul></div></div></div>`;
+ main.querySelectorAll('.door').forEach(b=>b.addEventListener('click',()=>start(c,b.dataset.k,+b.dataset.i||0)));
+ main.scrollTop=0;
+}
+function makeTasks(c,kind,i){
+ const types=kind==='door'?c.lv[i]:kind==='guard'?shuffle(c.types.concat(c.types)).slice(0,6):c.sec;
+ const out=[],seen=new Set();
+ for(const t of types){let task,k=0;do{task=G[t](c);k++}while(seen.has(t+(task.ar||task.q)+(task.say||'')+(task.opts?task.opts[task.a]:''))&&k<12);seen.add(t+(task.ar||task.q)+(task.say||'')+(task.opts?task.opts[task.a]:''));out.push(task)}
+ if(kind==='door'&&S.q.length){const r=S.q.shift();r.review=1;out.push(r)}
+ return out;
+}
+function start(c,kind,i){
+ R={c:c.id,kind,i,tasks:makeTasks(c,kind,i),n:0,hp:3,err:0,gain:0,ans:null,built:[],phase:0,hint:0};
+ renderPlay();
+}
+const kindName=()=>R.kind==='door'?`Дверь ${R.i+1}`:R.kind==='guard'?'Страж города':'Тайная комната';
+function renderPlay(){
+ hud();const c=C(R.c),t=R.tasks[R.n],tot=R.tasks.length;
+ const lvl=c.i*6+(R.kind==='door'?R.i:R.kind==='guard'?4:5)+1;
+ let body='';
+ const title=t.review?'<span class="tag">Замок памяти · повторение ошибки</span>':'';
+ if(t.k==='mem'&&R.phase===0){
+  body=`<h2>${TYPES.mem.n}</h2><p class="q">Запомните надпись — через 5 секунд она исчезнет.</p><div class="plate ar"><div class="memw" lang="ar">${t.show.map(w=>`<span>${w}</span>`).join('')}</div></div><div class="timer"><i></i></div><div class="row"><button class="btn gold" id="memgo">Я запомнил</button></div>`;
+ }else if(t.k==='build'){
+  const pool=R.pool||(R.pool=shuffle(t.words.map((w,j)=>({w,j}))));
+  body=`<h2>${TYPES.build.n}</h2><p class="q">${esc(t.q)}</p><div class="slot ar" lang="ar" id="slot">${R.built.map((p,j)=>`<button class="tile" data-b="${j}" ${R.ans?'disabled':''}>${p.w}</button>`).join('')||'<span class="tr" style="direction:ltr">Нажимайте на плитки — надпись строится справа налево</span>'}</div><div class="pool ar" lang="ar">${pool.map((p,j)=>`<button class="tile ${R.built.includes(p)?'used':''}" data-p="${j}" ${R.ans?'disabled':''}>${p.w}</button>`).join('')}</div>${R.ans?'':`<div class="row"><button class="btn" id="hint" ${S.coins<20?'disabled':''}>Подсказка · 20 монет</button><button class="btn gold" id="check" ${R.built.length<t.words.length?'disabled':''}>Проверить</button></div>`}`;
+ }else{
+  const plate=t.say?`<button class="listen" id="say" aria-label="Прослушать"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#0d2b33"/><path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13" stroke="#0d2b33" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button><div class="tr" id="trn" ${R.showTr?'':'hidden'}>Звучит: «${esc(t.trn)}»</div>${R.showTr?'':'<button class="btn" id="trbtn" style="justify-self:center">Не слышно звука? Показать транскрипцию</button>'}`:t.ar?`<div class="plate ar ${t.big?'big':''}" lang="ar">${t.ar}</div>`:'';
+  body=`<h2>${R.n===0&&R.kind==='door'?'Запертая дверь':TYPES[t.t].n}</h2><p class="q">${esc(t.q)}</p>${t.sub?`<div class="sub">${esc(t.sub)}</div>`:''}${plate}
+  <div class="opts">${t.opts.map((o,j)=>{let cl='';if(R.ans){if(j===t.a)cl='ok';else if(j===R.ans.pick)cl='no'}else if(R.off&&R.off.includes(j))cl='off';return `<button class="opt ${t.ao?'ar':''} ${cl}" data-o="${j}" ${R.ans||(R.off&&R.off.includes(j))?'disabled':''} ${t.ao?'lang="ar"':''}>${o}</button>`}).join('')}</div>
+  ${R.ans?'':`<div class="row"><button class="btn" id="hint" ${S.coins<20||R.off?'disabled':''}>Подсказка: убрать 2 ответа · 20 монет</button></div>`}`;
+ }
+ let fb='';
+ if(R.ans){const last=R.n===tot-1&&R.hp>0,dead=R.hp<=0;fb=`<div class="fb ${R.ans.ok?'good':'bad'}"><div><b>${R.ans.ok?'Замок открыт! +10 монет':'Не тот ключ. −1 жизнь'}</b><span>${esc(t.why)}</span></div><button class="btn gold" id="next">${dead?'Итог':last?'Открыть дверь':'Дальше'}</button></div>`}
+ main.innerHTML=`<div class="play"><div class="ptop"><button class="btn" id="back">← ${esc(c.n)}</button><span class="t">${kindName()} · Уровень ${lvl} · замок ${R.n+1} из ${tot}</span><span class="hearts">${[0,1,2].map(k=>heart(k<R.hp)).join('')}</span></div>
+ <div class="scene">${doorSVG(c,tot,false)}</div>
+ <section class="task">${title}${body}${fb}</section></div>`;
+ main.querySelectorAll('.lk').forEach(l=>{const k=+l.dataset.i;if(k<R.n||(k===R.n&&R.ans&&R.ans.ok))l.setAttribute('fill','#ffd47a')});
+ $('#back').onclick=()=>viewCity(R.c);
+ const nx=$('#next');if(nx){nx.onclick=next;nx.focus()}
+ const say=$('#say');if(say){say.onclick=()=>speak(t.say);if(!R.ans&&!R.spoke){R.spoke=1;setTimeout(()=>speak(t.say),300)}}
+ const trb=$('#trbtn');if(trb)trb.onclick=()=>{R.showTr=1;renderPlay()};
+ if(t.say&&!R.showTr&&!hasAr()){R.showTr=1;const e=$('#trn');if(e)e.hidden=false;if(trb)trb.remove()}
+ main.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>answer(+b.dataset.o));
+ const h=$('#hint');if(h)h.onclick=hint;
+ const mg=$('#memgo');if(mg){mg.onclick=()=>{clearTimeout(R.tm);R.phase=1;renderPlay()};clearTimeout(R.tm);R.tm=setTimeout(()=>{if(R&&R.tasks[R.n]===t&&R.phase===0){R.phase=1;renderPlay()}},5000)}
+ main.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=R.pool[+b.dataset.p];if(!R.built.includes(p)){R.built.push(p);renderPlay()}});
+ main.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{R.built.splice(+b.dataset.b,1);renderPlay()});
+ const ck=$('#check');if(ck)ck.onclick=()=>{const ok=R.built.map(p=>p.w).join(' ')===t.words.join(' ');result(ok,-1)};
+}
+function hasAr(){try{return speechSynthesis.getVoices().some(v=>/^ar/i.test(v.lang))}catch(e){return false}}
+function speak(s){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='ar-SA';u.rate=.75;const v=speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function hint(){
+ const t=R.tasks[R.n];if(S.coins<20)return;
+ if(t.k==='build'){if(R.built.length&&R.built.map(p=>p.w).join(' ')!==t.words.slice(0,R.built.length).join(' ')){R.built=[];}const w2=t.words[R.built.length];const p=R.pool.find(p=>p.w===w2&&!R.built.includes(p));if(!p)return;R.built.push(p);}
+ else{if(R.off)return;R.off=shuffle(t.opts.map((_,j)=>j).filter(j=>j!==t.a)).slice(0,Math.min(2,t.opts.length-2));if(!R.off.length){R.off=null;return toast('Здесь всего два ответа — подсказка не нужна')}}
+ S.coins-=20;save();renderPlay();
+}
+function answer(j){const t=R.tasks[R.n];R.ans={pick:j};result(j===t.a,j)}
+function result(ok,j){
+ const t=R.tasks[R.n];R.ans={ok,pick:j};
+ if(ok){R.gain+=10;S.coins+=10}else{R.hp--;R.err++;if(!t.review){const copy=JSON.parse(JSON.stringify(t));delete copy.review;S.q.push(copy);S.q=S.q.slice(-10)}}
+ save();renderPlay();
+}
+function next(){
+ if(R.hp<=0)return finish(false);
+ if(R.n<R.tasks.length-1){R.n++;R.ans=null;R.phase=0;R.built=[];R.pool=null;R.off=null;R.spoke=0;R.showTr=0;renderPlay();return}
+ finish(true);
+}
+function finish(win){
+ const c=C(R.c);hud();
+ let msg='',stars=0,extra='';
+ if(win){
+  stars=R.err===0?3:R.err===1?2:1;
+  if(R.err===0){S.coins+=20;R.gain+=20}
+  if(R.kind==='door'){const k=c.id+'-'+R.i;S.st[k]=Math.max(S.st[k]||0,stars);msg=R.i<3?`Открыта дверь ${R.i+2}.`:'Страж города ждёт вас.';if(cStars(c)>=8&&!S.sec[c.id])extra='Вы собрали 8 звёзд — в городе открылась тайная комната!'}
+  if(R.kind==='guard'){S.guard[c.id]=1;msg=c.i<5?`Путь в ${CITIES[c.i+1].n} открыт!`:'Вы прошли весь путь — Дом мудрости покорён!'}
+  if(R.kind==='secret'){S.sec[c.id]=1;S.coins+=50;R.gain+=50;msg=`Найден артефакт: ${c.art}. +50 монет.`}
+ }
+ save();hud();
+ main.innerHTML=`<div class="play"><div class="scene">${doorSVG(c,R.tasks.length,false)}</div><section class="task win">
+  ${win?`${chestSVG}<h2>${R.kind==='guard'?'Страж побеждён!':R.kind==='secret'?'Тайная комната открыта!':kindName()+' открыта!'}</h2><div class="stars">${starStr(R.kind==='door'?stars:3)}</div><p class="q">Ошибок: ${R.err}. Получено монет: ${R.gain}. ${esc(msg)}</p>${extra?`<p class="sub">${esc(extra)}</p>`:''}${R.err?'<p class="q">Задания с ошибками вернутся «замками памяти» в следующих дверях.</p>':''}`
+  :`<h2>Дверь захлопнулась</h2><p class="q">Жизни закончились. Монеты за открытые замки остаются у вас, а ошибки вернутся на повторение.</p>`}
+  <div class="row"><button class="btn" id="tocity">К дверям города</button><button class="btn gold" id="again">${win?'Пройти ещё раз':'Попробовать снова'}</button></div></section></div>`;
+ if(win)requestAnimationFrame(()=>requestAnimationFrame(()=>{const s=main.querySelector('.scene svg');if(s)s.classList.add('open');main.querySelectorAll('.lk').forEach(l=>l.setAttribute('fill','#ffd47a'))}));
+ const k=R.kind,i=R.i;$('#tocity').onclick=()=>viewCity(c.id);$('#again').onclick=()=>start(c,k,i);
+}
+function viewGuide(){
+ R=null;hud();
+ main.innerHTML=`<div class="wrap guide"><h1>Как устроена игра</h1><p class="lead">Игрок путешествует по шести городам. Каждый город — отдельная часть арабского языка. Чтобы пройти дальше, нужно открывать запертые двери: на каждой двери несколько замков, и каждый замок — одно короткое задание.</p>
+ <div class="loop"><div><b>Карта</b><small>Шесть городов, путь открывается по порядку</small></div><em>→</em><div><b>Город</b><small>4 двери, страж и тайная комната</small></div><em>→</em><div><b>Дверь</b><small>4 замка = 4 задания, 3 жизни</small></div><em>→</em><div><b>Сундук</b><small>Монеты, звёзды, следующая дверь</small></div><em>→</em><div><b>Страж</b><small>6 заданий — пропуск в следующий город</small></div></div>
+ <h2 class="gsec">Города и что в них изучают</h2>
+ <div class="scroll"><table><thead><tr><th>Город</th><th>Тема</th><th>Что внутри</th><th>Артефакт тайной комнаты</th></tr></thead><tbody>${CITIES.map(c=>`<tr><td><b>${esc(c.n)}</b><div class="ar" lang="ar">${c.ar}</div></td><td>${esc(c.th)}</td><td>${c.learn.map(esc).join('; ')}</td><td>${esc(c.art)}</td></tr>`).join('')}</tbody></table></div>
+ <h2 class="gsec">Тринадцать типов заданий</h2><p class="lead">Задания чередуются внутри одной двери, поэтому ни один уровень не повторяет другой. Каждый город добавляет свои типы к уже знакомым.</p>
+ <div class="types">${Object.values(TYPES).map(t=>`<div><b>${t.n}</b><p>${t.d}</p></div>`).join('')}</div>
+ <h2 class="gsec">Награды и правила</h2>
+ <div class="rules">
+  <div class="card"><h3>Жизни</h3><p>На каждую дверь даётся 3 жизни. Ошибка стоит одну жизнь. Потеряли все — дверь захлопывается, её можно пройти заново.</p></div>
+  <div class="card"><h3>Монеты</h3><p>+10 за каждый открытый замок, +20 за дверь без ошибок, +50 за тайную комнату. Тратятся на подсказки: 20 монет убирают два неверных ответа или ставят следующую плитку.</p></div>
+  <div class="card"><h3>Звёзды</h3><p>3 звезды — без ошибок, 2 — одна ошибка, 1 — две. 8 звёзд из 12 в городе открывают тайную комнату.</p></div>
+  <div class="card"><h3>Замки памяти</h3><p>Каждая ошибка сохраняется. В следующей двери она вернётся пятым замком — так слабые места повторяются, пока не закрепятся.</p></div>
+  <div class="card"><h3>Страж города</h3><p>Шесть заданий вперемешку из всех типов города. Победа открывает путь в следующий город на карте.</p></div>
+  <div class="card"><h3>Тайные комнаты</h3><p>Три сложных задания с упором на память. Награда — артефакт для коллекции на карте.</p></div>
+ </div>
+ <h2 class="gsec">Как вырасти до десятков уровней</h2>
+ <div class="rules">
+  <div class="card"><h3>Генератор дверей</h3><p>Двери не рисуются вручную: каждая собирается из банка слов и правил города по «рецепту» — набору типов заданий. Новые слова и правила сразу дают новые уровни.</p></div>
+  <div class="card"><h3>Рост сложности</h3><p>С уровнем растёт число вариантов ответа (2 → 4 → 6), сокращается время на запоминание, а огласовки постепенно исчезают, как в настоящих текстах.</p></div>
+  <div class="card"><h3>Что уже есть в прототипе</h3><p>6 городов × 6 уровней, 13 типов заданий, около 30 слов, 27 правил, 15 предложений и 5 пословиц. Прогресс сохраняется в этом браузере.</p></div>
+ </div>
+ <div class="row" style="justify-content:flex-start;margin-top:22px"><button class="btn gold" id="all">${S.all?'Вернуть обычный порядок':'Открыть все города (демо)'}</button><button class="btn" id="reset">Начать с самого начала</button></div>
+ </div>`;
+ $('#all').onclick=()=>{S.all=S.all?0:1;save();viewGuide();toast(S.all?'Все города и двери открыты':'Порядок прохождения восстановлен')};
+ $('#reset').onclick=()=>{S={coins:50,st:{},guard:{},sec:{},q:[],all:0};save();viewMap();toast('Новое путешествие начинается в Медине')};
+ main.scrollTop=0;
+}
+
+$('#home').onclick=viewMap;$('#toMap').onclick=viewMap;$('#toGuide').onclick=viewGuide;
+document.addEventListener('keydown',e=>{if(!R||e.target.tagName==='INPUT')return;const t=R.tasks&&R.tasks[R.n];if(!t)return;if(/^[1-6]$/.test(e.key)&&t.k!=='build'&&!R.ans&&(t.k!=='mem'||R.phase===1)){const j=+e.key-1;if(t.opts&&j<t.opts.length&&!(R.off&&R.off.includes(j)))answer(j)}});
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+window.claude?.hot?.snapshot?.(()=>S);
+const boot=d=>{
+ if(d&&d.st)S=d;else{try{const x=JSON.parse(localStorage.getItem('tainy-v1'));if(x&&x.st)S=x}catch(e){}}
+ S.q=S.q||[];S.guard=S.guard||{};S.sec=S.sec||{};
+ viewMap();
+};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
